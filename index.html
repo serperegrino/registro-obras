@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Archivo de Obras · Certificados</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --accent: #b45309;
+      --accent-soft: #fef3c7;
+      --blue: #2563eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --red: #dc2626;
+      --green: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 50px;
+    }
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: white;
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.3);
+    }
+    .login-card h2 { font-size: 1.25rem; margin-bottom: 4px; text-align: center; }
+    .login-card p { font-size: 0.85rem; color: var(--muted); text-align: center; margin-bottom: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      background: #f8fafc;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--blue); background: white; }
+    .btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-dark { background: var(--primary); color: white; }
+    .btn-gold { background: var(--accent); color: white; }
+    .btn-blue { background: var(--blue); color: white; }
+    .btn-soft { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--red); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .app { max-width: 600px; margin: 0 auto; display: none; }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { font-size: 1.1rem; }
+    header small { display: block; font-size: 0.76rem; opacity: 0.8; }
+    .logout-btn {
+      background: rgba(255,255,255,0.16);
+      color: white;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      background: white;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .list { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card-body { padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
+    .thumb {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      object-fit: cover;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      color: var(--muted);
+    }
+    .card-info { flex: 1; min-width: 0; }
+    .serial-tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 3px; }
+    .card-meta { font-size: 0.83rem; color: var(--muted); }
+    .buyer-pill {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #0369a1;
+      background: #e0f2fe;
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .card-details {
+      display: none;
+      padding: 12px 14px 14px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.86rem;
+      background: #fafafa;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-details.open { display: flex; }
+    .full-img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #0f172a;
+      margin-bottom: 6px;
+    }
+    .card-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .card-actions .btn { padding: 8px 10px; font-size: 0.84rem; }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: white;
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { font-size: 1.1rem; }
+    .close-x {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      font-weight: 800;
+      margin: 14px 0 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-scan { display: flex; gap: 8px; }
+    .row-scan input { flex: 1; }
+    .row-scan button { width: auto; padding: 0 14px; }
+    #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+    .msg-err { color: var(--red); font-size: 0.84rem; margin-top: 8px; text-align: center; }
+    .empty { text-align: center; padding: 30px 16px; color: var(--muted); }
+    .preview-box { margin-top: 8px; display: none; }
+    .preview-box img { max-height: 150px; border-radius: 8px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <h2>🖼️ Archivo Privado de Obras</h2>
+      <p>Acceso exclusivo de artista y registro de compradores</p>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" value="serperegrino@gmail.com" />
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" placeholder="Tu contraseña" />
+      </div>
+      <button id="loginBtn" class="btn btn-dark">Entrar</button>
+      <div id="loginMsg" class="msg-err"></div>
+    </div>
+  </div>
+
+  <div id="appMain" class="app">
+    <header>
+      <div>
+        <h1>📜 Registro de Obras</h1>
+        <small id="totalLabel">0 obras registradas</small>
+      </div>
+      <button id="logoutBtn" class="logout-btn">Salir</button>
+    </header>
+
+    <div class="toolbar">
+      <div class="top-btns">
+        <button id="btnScanSearch" class="btn btn-gold">📷 Escanear código</button>
+        <button id="btnNewWork" class="btn btn-dark">➕ Nueva obra</button>
+      </div>
+      <input type="text" id="searchInput" placeholder="Buscar por serial (113225), título, comprador o país..." />
+    </div>
+
+    <div id="worksList" class="list"></div>
+  </div>
+
+  <div id="scanModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📷 Apunta al código de barras</h3>
+        <button class="close-x" onclick="cerrarEscaner()">✕</button>
+      </div>
+      <div id="reader"></div>
+      <p style="font-size:0.82rem; color:#64748b; text-align:center; margin-bottom:10px;">
+        Acerca el móvil a las barras negras evitando reflejos del holograma.
+      </p>
+      <label class="btn btn-soft" style="cursor:pointer;">
+        📁 O subir foto del código de barras
+        <input type="file" id="scanFileInput" accept="image/*" style="display:none;" />
+      </label>
+      <div id="scanErr" class="msg-err"></div>
+    </div>
+  </div>
+
+  <div id="formModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="formTitle">Registrar Obra</h3>
+        <button class="close-x" onclick="cerrarFormulario()">✕</button>
+      </div>
+      <form id="workForm">
+        <input type="hidden" id="fId" />
+        <input type="hidden" id="fExistingPhoto" />
+
+        <div class="section-title">1. Certificado y Obra</div>
+        <div class="field">
+          <label>Nº Serial de la pegatina *</label>
+          <div class="row-scan">
+            <input type="text" id="fSerial" required placeholder="Ej: 113225" />
+            <button type="button" class="btn btn-gold" onclick="abrirEscaner('form')">📷</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Título de la obra *</label>
+          <input type="text" id="fTitulo" required placeholder="Ej: Bruma en la Ría" />
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Año</label><input type="text" id="fAnio" placeholder="2026" /></div>
+          <div class="field"><label>Medidas</label><input type="text" id="fMedidas" placeholder="81 x 65 cm" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Técnica</label><input type="text" id="fTecnica" placeholder="Óleo sobre lienzo" /></div>
+          <div class="field"><label>Precio</label><input type="text" id="fPrecio" placeholder="1.500 €" /></div>
+        </div>
+        <div class="field">
+          <label>📸 Foto del cuadro</label>
+          <input type="file" id="fFoto" accept="image/*" capture="environment" />
+          <div id="previewBox" class="preview-box"><img id="previewImg" alt="Vista previa" /></div>
+        </div>
+
+        <div class="section-title">2. Comprador / Coleccionista Internacional</div>
+        <div class="field"><label>Nombre completo</label><input type="text" id="fCompNombre" placeholder="John Smith" /></div>
+        <div class="grid-2">
+          <div class="field"><label>País</label><input type="text" id="fCompPais" placeholder="United Kingdom / USA..." /></div>
+          <div class="field"><label>Ciudad</label><input type="text" id="fCompCiudad" placeholder="London" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Email</label><input type="email" id="fCompEmail" placeholder="buyer@email.com" /></div>
+          <div class="field"><label>Teléfono</label><input type="text" id="fCompTel" placeholder="+44 ..." /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Fecha de venta</label><input type="date" id="fFechaVenta" /></div>
+          <div class="field"><label>Dirección de envío</label><input type="text" id="fCompDir" placeholder="Calle, CP..." /></div>
+        </div>
+        <div class="field">
+          <label>Notas (galería, envío, dedicatoria...)</label>
+          <textarea id="fNotas" rows="2"></textarea>
+        </div>
+
+        <button type="submit" id="saveBtn" class="btn btn-dark" style="margin-top:8px;">💾 Guardar ficha</button>
+        <div id="formErr" class="msg-err"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://dsavywxrtcctdxhezibj.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_iNddqaFeYjhoAMrQymbB_A_zZe5gPGf";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { storageKey: "sb-registro-obras-auth" }
+    });
+
+    const loginScreen = document.getElementById("loginScreen");
+    const appMain = document.getElementById("appMain");
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPass = document.getElementById("loginPass");
+    const loginBtn = document.getElementById("loginBtn");
+    const loginMsg = document.getElementById("loginMsg");
+    const searchInput = document.getElementById("searchInput");
+    const worksList = document.getElementById("worksList");
+    const totalLabel = document.getElementById("totalLabel");
+
+    const scanModal = document.getElementById("scanModal");
+    const scanErr = document.getElementById("scanErr");
+    const scanFileInput = document.getElementById("scanFileInput");
+
+    const formModal = document.getElementById("formModal");
+    const workForm = document.getElementById("workForm");
+    const saveBtn = document.getElementById("saveBtn");
+    const formErr = document.getElementById("formErr");
+    const fFoto = document.getElementById("fFoto");
+    const previewBox = document.getElementById("previewBox");
+    const previewImg = document.getElementById("previewImg");
+
+    let allWorks = [];
+    let signedUrls = {};
+    let qrScanner = null;
+    let scanTarget = "search";
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return "";
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    async function comprimirImagen(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const maxSide = 1200;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("No se pudo comprimir")), "image/jpeg", 0.82);
+        };
+        img.onerror = () => reject(new Error("Imagen no válida"));
+        img.src = url;
+      });
+    }
+
+    async function cargarObras() {
+      loginScreen.style.display = "none";
+      appMain.style.display = "block";
+      worksList.innerHTML = `<div class="empty">Cargando archivo privado...</div>`;
+
+      const { data, error } = await sb
+        .from("obras_certificados")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        worksList.innerHTML = `<div class="empty" style="color:#dc2626;">Error: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+      allWorks = data || [];
+      totalLabel.textContent = `${allWorks.length} ${allWorks.length === 1 ? "obra registrada" : "obras registradas"}`;
+
+      const paths = allWorks.map(w => w.foto_path).filter(Boolean);
+      if (paths.length > 0) {
+        const { data: urls } = await sb.storage.from("obras-fotos").createSignedUrls(paths, 3600);
+        if (urls) {
+          urls.forEach(u => { if (u.path && u.signedUrl) signedUrls[u.path] = u.signedUrl; });
+        }
+      }
+      render();
+    }
+
+    function render(autoOpenSerial = null) {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = allWorks.filter(w => {
+        if (!q) return true;
+        const txt = `${w.serial} ${w.titulo_obra} ${w.comprador_nombre || ""} ${w.comprador_pais || ""} ${w.comprador_ciudad || ""}`.toLowerCase();
+        return txt.includes(q);
+      });
+
+      worksList.innerHTML = "";
+      if (filtered.length === 0) {
+        worksList.innerHTML = `
+          <div class="empty">
+            <p>${q ? `No hay ninguna obra registrada con "${escapeHtml(searchInput.value)}".` : "Todavía no has registrado ninguna obra."}</p>
+            ${q && /^\d+$/.test(q) ? `<button class="btn btn-gold" style="margin-top:12px; width:auto;" onclick="abrirFormularioConSerial('${escapeHtml(searchInput.value.trim())}')">➕ Registrar serial ${escapeHtml(searchInput.value.trim())}</button>` : ""}
+          </div>`;
+        return;
+      }
+
+      filtered.forEach(w => {
+        const imgUrl = w.foto_path ? signedUrls[w.foto_path] : "";
+        const isOpen = (autoOpenSerial && w.serial === autoOpenSerial) || filtered.length === 1;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-body" onclick="toggleCard(${w.id})" style="cursor:pointer;">
+            ${imgUrl ? `<img class="thumb" src="${imgUrl}" alt="Obra" />` : `<div class="thumb">🖼️</div>`}
+            <div class="card-info">
+              <span class="serial-tag">SERIAL ${escapeHtml(w.serial)}</span>
+              <div class="card-title">${escapeHtml(w.titulo_obra)}</div>
+              <div class="card-meta">${[w.tecnica, w.medidas, w.anio].filter(Boolean).map(escapeHtml).join(" · ") || "Sin detalles"}</div>
+              ${w.comprador_nombre || w.comprador_pais ? `<div class="buyer-pill">👤 ${escapeHtml([w.comprador_nombre, w.comprador_pais].filter(Boolean).join(" · "))}</div>` : ""}
+            </div>
+          </div>
+          <div class="card-details ${isOpen ? "open" : ""}" id="det-${w.id}">
+            ${imgUrl ? `<img class="full-img" src="${imgUrl}" alt="${escapeHtml(w.titulo_obra)}" />` : ""}
+            ${w.precio ? `<div><strong>💶 Precio:</strong> ${escapeHtml(w.precio)}</div>` : ""}
+            <div><strong>🌍 Comprador:</strong> ${escapeHtml(w.comprador_nombre || "No asignado")}</div>
+            ${w.comprador_pais || w.comprador_ciudad ? `<div><strong>📍 Destino:</strong> ${escapeHtml([w.comprador_ciudad, w.comprador_pais].filter(Boolean).join(", "))}</div>` : ""}
+            ${w.comprador_email ? `<div><strong>✉️ Email:</strong> <a href="mailto:${escapeHtml(w.comprador_email)}">${escapeHtml(w.comprador_email)}</a></div>` : ""}
+            ${w.comprador_telefono ? `<div><strong>📞 Teléfono:</strong> <a href="tel:${escapeHtml(w.comprador_telefono)}">${escapeHtml(w.comprador_telefono)}</a></div>` : ""}
+            ${w.comprador_direccion ? `<div><strong>📦 Dirección:</strong> ${escapeHtml(w.comprador_direccion)}</div>` : ""}
+            ${w.fecha_venta ? `<div><strong>📅 Fecha venta:</strong> ${escapeHtml(w.fecha_venta)}</div>` : ""}
+            ${w.notas ? `<div><strong>📝 Notas:</strong> ${escapeHtml(w.notas)}</div>` : ""}
+            <div class="card-actions">
+              <button class="btn btn-soft" onclick="editarObra(${w.id})">✏️ Editar</button>
+              <button class="btn btn-danger" onclick="borrarObra(${w.id})">🗑️ Borrar</button>
+            </div>
+          </div>
+        `;
+        worksList.appendChild(card);
+      });
+    }
+
+    window.toggleCard = (id) => {
+      const el = document.getElementById(`det-${id}`);
+      if (el) el.classList.toggle("open");
+    };
+
+    function limpiarFormulario() {
+      workForm.reset();
+      document.getElementById("fId").value = "";
+      document.getElementById("fExistingPhoto").value = "";
+      previewBox.style.display = "none";
+      formErr.textContent = "";
+    }
+
+    window.abrirFormularioConSerial = (serial) => {
+      limpiarFormulario();
+      document.getElementById("formTitle").textContent = "Registrar Nueva Obra";
+      document.getElementById("fSerial").value = serial || "";
+      formModal.classList.add("open");
+    };
+
+    window.editarObra = (id) => {
+      const w = allWorks.find(x => x.id === id);
+      if (!w) return;
+      limpiarFormulario();
+      document.getElementById("formTitle").textContent = `Editar Serial ${w.serial}`;
+      document.getElementById("fId").value = w.id;
+      document.getElementById("fExistingPhoto").value = w.foto_path || "";
+      document.getElementById("fSerial").value = w.serial || "";
+      document.getElementById("fTitulo").value = w.titulo_obra || "";
+      document.getElementById("fAnio").value = w.anio || "";
+      document.getElementById("fMedidas").value = w.medidas || "";
+      document.getElementById("fTecnica").value = w.tecnica || "";
+      document.getElementById("fPrecio").value = w.precio || "";
+      document.getElementById("fCompNombre").value = w.comprador_nombre || "";
+      document.getElementById("fCompPais").value = w.comprador_pais || "";
+      document.getElementById("fCompCiudad").value = w.comprador_ciudad || "";
+      document.getElementById("fCompEmail").value = w.comprador_email || "";
+      document.getElementById("fCompTel").value = w.comprador_telefono || "";
+      document.getElementById("fFechaVenta").value = w.fecha_venta || "";
+      document.getElementById("fCompDir").value = w.comprador_direccion || "";
+      document.getElementById("fNotas").value = w.notas || "";
+      if (w.foto_path && signedUrls[w.foto_path]) {
+        previewImg.src = signedUrls[w.foto_path];
+        previewBox.style.display = "block";
+      }
+      formModal.classList.add("open");
+    };
+
+    window.borrarObra = async (id) => {
+      const w = allWorks.find(x => x.id === id);
+      if (!w || !confirm(`¿Seguro que quieres borrar "${w.titulo_obra}" (Serial ${w.serial})?`)) return;
+      if (w.foto_path) {
+        await sb.storage.from("obras-fotos").remove([w.foto_path]);
+      }
+      await sb.from("obras_certificados").delete().eq("id", id);
+      await cargarObras();
+    };
+
+    window.cerrarFormulario = () => formModal.classList.remove("open");
+
+    fFoto.addEventListener("change", () => {
+      if (fFoto.files && fFoto.files[0]) {
+        previewImg.src = URL.createObjectURL(fFoto.files[0]);
+        previewBox.style.display = "block";
+      }
+    });
+
+    workForm.onsubmit = async (e) => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Guardando...";
+      formErr.textContent = "";
+
+      try {
+        const id = document.getElementById("fId").value;
+        const serial = document.getElementById("fSerial").value.trim();
+        let fotoPath = document.getElementById("fExistingPhoto").value || null;
+
+        if (fFoto.files && fFoto.files[0]) {
+          const blob = await comprimirImagen(fFoto.files[0]);
+          const nuevoPath = `${serial.replace(/[^a-zA-Z0-9_-]/g, "")}_${Date.now()}.jpg`;
+          const { error: upErr } = await sb.storage
+            .from("obras-fotos")
+            .upload(nuevoPath, blob, { contentType: "image/jpeg", upsert: true });
+          if (upErr) throw upErr;
+          if (fotoPath && fotoPath !== nuevoPath) {
+            await sb.storage.from("obras-fotos").remove([fotoPath]);
+          }
+          fotoPath = nuevoPath;
+        }
+
+        const payload = {
+          serial,
+          titulo_obra: document.getElementById("fTitulo").value.trim(),
+          anio: document.getElementById("fAnio").value.trim() || null,
+          medidas: document.getElementById("fMedidas").value.trim() || null,
+          tecnica: document.getElementById("fTecnica").value.trim() || null,
+          precio: document.getElementById("fPrecio").value.trim() || null,
+          foto_path: fotoPath,
+          comprador_nombre: document.getElementById("fCompNombre").value.trim() || null,
+          comprador_pais: document.getElementById("fCompPais").value.trim() || null,
+          comprador_ciudad: document.getElementById("fCompCiudad").value.trim() || null,
+          comprador_email: document.getElementById("fCompEmail").value.trim() || null,
+          comprador_telefono: document.getElementById("fCompTel").value.trim() || null,
+          fecha_venta: document.getElementById("fFechaVenta").value || null,
+          comprador_direccion: document.getElementById("fCompDir").value.trim() || null,
+          notas: document.getElementById("fNotas").value.trim() || null,
+        };
+
+        if (id) {
+          const { error } = await sb.from("obras_certificados").update(payload).eq("id", id);
+          if (error) throw error;
+        } else {
+          const { error } = await sb.from("obras_certificados").insert(payload);
+          if (error) throw error;
+        }
+
+        cerrarFormulario();
+        await cargarObras();
+      } catch (err) {
+        formErr.textContent = "❌ " + (err.message || "Error al guardar");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 Guardar ficha";
+      }
+    };
+
+    function alDetectarCodigo(codigoRaw) {
+      const codigo = String(codigoRaw).trim();
+      cerrarEscaner();
+      if (scanTarget === "form") {
+        document.getElementById("fSerial").value = codigo;
+      } else {
+        searchInput.value = codigo;
+        render(codigo);
+      }
+    }
+
+    window.abrirEscaner = async (target) => {
+      scanTarget = target;
+      scanErr.textContent = "";
+      scanModal.classList.add("open");
+      try {
+        const formats = [
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.ITF,
+          Html5QrcodeSupportedFormats.QR_CODE
+        ];
+        qrScanner = new Html5Qrcode("reader", { formatsToSupport: formats, verbose: false });
+        await qrScanner.start(
+          { facingMode: "environment" },
+          { fps: 12, qrbox: { width: 270, height: 110 } },
+          (decodedText) => alDetectarCodigo(decodedText),
+          () => {}
+        );
+      } catch (err) {
+        scanErr.textContent = "No se pudo abrir la cámara en directo. Usa el botón de subir foto o escribe el número a mano.";
+      }
+    };
+
+    window.cerrarEscaner = async () => {
+      scanModal.classList.remove("open");
+      if (qrScanner) {
+        try { await qrScanner.stop(); } catch (_) {}
+        try { qrScanner.clear(); } catch (_) {}
+        qrScanner = null;
+      }
+    };
+
+    scanFileInput.addEventListener("change", async () => {
+      if (!scanFileInput.files || !scanFileInput.files[0]) return;
+      scanErr.textContent = "Leyendo código de la foto...";
+      try {
+        if (qrScanner) { try { await qrScanner.stop(); } catch (_) {} }
+        const tempScanner = new Html5Qrcode("reader");
+        const code = await tempScanner.scanFile(scanFileInput.files[0], false);
+        alDetectarCodigo(code);
+      } catch (e) {
+        scanErr.textContent = "❌ No se detectó el código de barras en esa foto. Prueba acercándote más y sin reflejo.";
+      }
+      scanFileInput.value = "";
+    });
+
+    document.getElementById("btnScanSearch").onclick = () => abrirEscaner("search");
+    document.getElementById("btnNewWork").onclick = () => abrirFormularioConSerial("");
+    searchInput.addEventListener("input", () => render());
+
+    loginBtn.onclick = async () => {
+      loginBtn.disabled = true;
+      loginMsg.textContent = "";
+      const { error } = await sb.auth.signInWithPassword({
+        email: loginEmail.value.trim(),
+        password: loginPass.value
+      });
+      if (error) {
+        loginMsg.textContent = "❌ Email o contraseña incorrectos.";
+      } else {
+        await cargarObras();
+      }
+      loginBtn.disabled = false;
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await sb.auth.signOut();
+      appMain.style.display = "none";
+      loginScreen.style.display = "flex";
+    };
+
+    async function init() {
+      const { data } = await sb.auth.getSession();
+      if (data.session && data.session.user && !data.session.user.is_anonymous) {
+        await cargarObras();
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
